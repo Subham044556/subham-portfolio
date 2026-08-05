@@ -5,6 +5,7 @@ import { Environment, MeshTransmissionMaterial } from "@react-three/drei";
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { random } from "@/lib/random";
+import ParticleSystem from "@/components/three/ParticleSystem";
 
 function CameraRig() {
   useFrame((state, delta) => {
@@ -31,29 +32,29 @@ function CameraRig() {
 function Crystal() {
   const group = useRef<THREE.Group>(null!);
   const mesh = useRef<THREE.Mesh>(null!);
-  const particles = useRef<THREE.Points>(null!);
+  // const particles = useRef<THREE.Points>(null!);
 
   const particleCount = 3000;
 
-  const particleGeometry = useMemo(() => {
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
+  // const particleGeometry = useMemo(() => {
+  //   const geometry = new THREE.BufferGeometry();
+  //   const positions = new Float32Array(particleCount * 3);
 
-    for (let i = 0; i < particleCount; i++) {
-      const radius = 1.4 + random(0, 0.3);
+  //   for (let i = 0; i < particleCount; i++) {
+  //     const radius = 1.4 + random(0, 0.3);
 
-      const theta = random(0, Math.PI * 2);
-      const phi = Math.acos(2 * random() - 1);
+  //     const theta = random(0, Math.PI * 2);
+  //     const phi = Math.acos(2 * random() - 1);
 
-      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = radius * Math.cos(phi);
-    }
+  //     positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+  //     positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+  //     positions[i * 3 + 2] = radius * Math.cos(phi);
+  //   }
 
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  //   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
 
-    return geometry;
-  }, []);
+  //   return geometry;
+  // }, []);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -101,22 +102,22 @@ function Crystal() {
     // Very slow natural spin
     mesh.current.rotation.z += delta * 0.12;
 
-    // Particle cloud reacts opposite
-    // Always rotating
-    particles.current.rotation.y += delta * 0.12;
-    particles.current.rotation.z += delta * 0.05;
+    // //Particle cloud reacts opposite
+    // //Always rotating
+    // particles.current.rotation.y += delta * 0.12;
+    // particles.current.rotation.z += delta * 0.05;
 
-    // Mouse influence
-    particles.current.rotation.y += -mx * 0.4 * delta;
-    particles.current.rotation.x = THREE.MathUtils.damp(
-      particles.current.rotation.x,
-      my * 0.3,
-      3,
-      delta,
-    );
+    // // Mouse influence
+    // particles.current.rotation.y += -mx * 0.4 * delta;
+    // particles.current.rotation.x = THREE.MathUtils.damp(
+    //   particles.current.rotation.x,
+    //   my * 0.3,
+    //   3,
+    //   delta,
+    // );
 
     // Gentle floating
-    particles.current.position.y = Math.sin(t * 0.6) * 0.04;
+    // particles.current.position.y = Math.sin(t * 0.6) * 0.04;
   });
 
   return (
@@ -143,15 +144,15 @@ function Crystal() {
       </mesh>
 
       {/* Particle Cloud */}
-      <points ref={particles} geometry={particleGeometry}>
-        <pointsMaterial
-          color="#d8ccff"
-          size={0.012}
-          transparent
-          opacity={0.85}
-          depthWrite={false}
-        />
-      </points>
+      {/* <points ref={particles} geometry={particleGeometry}> */}
+      <pointsMaterial
+        color="#d8ccff"
+        size={0.012}
+        transparent
+        opacity={0.85}
+        depthWrite={false}
+      />
+      {/* </points> */}
     </group>
   );
 }
@@ -167,9 +168,10 @@ export default function HeroScene() {
         <ambientLight intensity={0.15} />
 
         <pointLight position={[3, 2, 2]} intensity={18} color="#8b5cf6" />
+
         <pointLight position={[-3, -2, 2]} intensity={10} color="#2563eb" />
 
-        <directionalLight position={[5, 5, 5]} intensity={2} />
+        <ParticleSystem />
 
         <Crystal />
       </Canvas>
