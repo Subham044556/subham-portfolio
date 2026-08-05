@@ -7,20 +7,32 @@ import * as THREE from "three";
 import { random } from "@/lib/random";
 import ParticleSystem from "@/components/three/ParticleSystem";
 
-function CameraRig() {
+function CameraRig({
+  intro,
+}: {
+  intro: React.MutableRefObject<number>;
+}) {
   useFrame((state, delta) => {
+    // Intro animation progress
+    intro.current = THREE.MathUtils.damp(
+      intro.current,
+      1,
+      0.45,
+      delta
+    );
+
     state.camera.position.x = THREE.MathUtils.damp(
       state.camera.position.x,
       state.pointer.x * 0.4,
       4,
-      delta,
+      delta
     );
 
     state.camera.position.y = THREE.MathUtils.damp(
       state.camera.position.y,
       state.pointer.y * 0.25,
       4,
-      delta,
+      delta
     );
 
     state.camera.lookAt(0, 1.5, 0);
@@ -29,7 +41,7 @@ function CameraRig() {
   return null;
 }
 
-function Crystal() {
+function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
   const group = useRef<THREE.Group>(null!);
   const mesh = useRef<THREE.Mesh>(null!);
   // const particles = useRef<THREE.Points>(null!);
@@ -59,10 +71,18 @@ function Crystal() {
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
 
+    const progress = intro.current;
+
     const mx = state.pointer.x;
     const my = state.pointer.y;
 
+    // Crystal scales up during intro
+    const scale = THREE.MathUtils.lerp(0.1, 1, progress);
+
+    mesh.current.scale.setScalar(scale);
+
     // Crystal moves in a small orbit
+    // Crystal starts floating in from above
     mesh.current.position.x = THREE.MathUtils.damp(
       mesh.current.position.x,
       Math.sin(t * 0.8) * 0.18 + mx * 0.35,
@@ -72,14 +92,14 @@ function Crystal() {
 
     mesh.current.position.y = THREE.MathUtils.damp(
       mesh.current.position.y,
-      Math.cos(t * 0.7) * 0.12 + my * 0.18,
+      (1 - progress) * 4 + Math.cos(t * 0.7) * 0.12 + my * 0.18,
       3,
       delta,
     );
 
     mesh.current.position.z = THREE.MathUtils.damp(
       mesh.current.position.z,
-      Math.sin(t * 0.5) * 0.08,
+      (1 - progress) * 3 + Math.sin(t * 0.5) * 0.08,
       3,
       delta,
     );
@@ -158,10 +178,11 @@ function Crystal() {
 }
 
 export default function HeroScene() {
+  const intro = useRef(0);
   return (
     <div className="absolute inset-0 z-10">
       <Canvas camera={{ position: [0, 0, 4.5], fov: 45 }}>
-        <CameraRig />
+        <CameraRig intro={intro} />
 
         <Environment preset="night" />
 
@@ -171,9 +192,8 @@ export default function HeroScene() {
 
         <pointLight position={[-3, -2, 2]} intensity={10} color="#2563eb" />
 
-        <ParticleSystem />
-
-        <Crystal />
+        <ParticleSystem intro={intro} />
+        <Crystal intro={intro} />
       </Canvas>
     </div>
   );
