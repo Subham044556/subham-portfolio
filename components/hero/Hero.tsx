@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import HeroScene from "./HeroScene";
 import HeroContent from "./HeroContent";
+import Navbar from "@/components/navbar/Navbar";
 
 export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -40,8 +41,8 @@ export default function Hero() {
       className="relative h-screen w-full overflow-hidden"
     >
       <HeroScene />
-
       <HeroContent />
+      <Navbar />
     </section>
   );
 }

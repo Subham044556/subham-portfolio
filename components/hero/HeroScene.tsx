@@ -7,33 +7,30 @@ import * as THREE from "three";
 import { random } from "@/lib/random";
 import ParticleSystem from "@/components/three/ParticleSystem";
 import EnergyCore from "@/components/three/EnergyCore";
+import { useState } from "react";
+import CrystalShards from "@/components/three/CrystalShards";
 
-function CameraRig({
-  intro,
-}: {
-  intro: React.MutableRefObject<number>;
-}) {
+type IntroRef = {
+  current: number;
+};
+
+function CameraRig({ intro }: { intro: IntroRef }) {
   useFrame((state, delta) => {
     // Intro animation progress
-    intro.current = THREE.MathUtils.damp(
-      intro.current,
-      1,
-      0.45,
-      delta
-    );
+    intro.current = THREE.MathUtils.damp(intro.current, 1, 0.45, delta);
 
     state.camera.position.x = THREE.MathUtils.damp(
       state.camera.position.x,
       state.pointer.x * 0.4,
       4,
-      delta
+      delta,
     );
 
     state.camera.position.y = THREE.MathUtils.damp(
       state.camera.position.y,
       state.pointer.y * 0.25,
       4,
-      delta
+      delta,
     );
 
     state.camera.lookAt(0, 1.5, 0);
@@ -42,32 +39,15 @@ function CameraRig({
   return null;
 }
 
-function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
+function Crystal({
+  intro,
+  onExplode,
+}: {
+  intro: IntroRef;
+  onExplode: () => void;
+}) {
   const group = useRef<THREE.Group>(null!);
   const mesh = useRef<THREE.Mesh>(null!);
-  // const particles = useRef<THREE.Points>(null!);
-
-  const particleCount = 3000;
-
-  // const particleGeometry = useMemo(() => {
-  //   const geometry = new THREE.BufferGeometry();
-  //   const positions = new Float32Array(particleCount * 3);
-
-  //   for (let i = 0; i < particleCount; i++) {
-  //     const radius = 1.4 + random(0, 0.3);
-
-  //     const theta = random(0, Math.PI * 2);
-  //     const phi = Math.acos(2 * random() - 1);
-
-  //     positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-  //     positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-  //     positions[i * 3 + 2] = radius * Math.cos(phi);
-  //   }
-
-  //   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-
-  //   return geometry;
-  // }, []);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -77,13 +57,12 @@ function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
     const mx = state.pointer.x;
     const my = state.pointer.y;
 
-    // Crystal scales up during intro
+    // Intro scale
     const scale = THREE.MathUtils.lerp(0.1, 1, progress);
 
     mesh.current.scale.setScalar(scale);
 
-    // Crystal moves in a small orbit
-    // Crystal starts floating in from above
+    // Movement
     mesh.current.position.x = THREE.MathUtils.damp(
       mesh.current.position.x,
       Math.sin(t * 0.8) * 0.18 + mx * 0.35,
@@ -105,7 +84,7 @@ function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
       delta,
     );
 
-    // Crystal tilts toward cursor
+    // Cursor tilt
     mesh.current.rotation.y = THREE.MathUtils.damp(
       mesh.current.rotation.y,
       mx * 0.8,
@@ -120,31 +99,25 @@ function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
       delta,
     );
 
-    // Very slow natural spin
+    // Slow natural rotation
     mesh.current.rotation.z += delta * 0.12;
-
-    // //Particle cloud reacts opposite
-    // //Always rotating
-    // particles.current.rotation.y += delta * 0.12;
-    // particles.current.rotation.z += delta * 0.05;
-
-    // // Mouse influence
-    // particles.current.rotation.y += -mx * 0.4 * delta;
-    // particles.current.rotation.x = THREE.MathUtils.damp(
-    //   particles.current.rotation.x,
-    //   my * 0.3,
-    //   3,
-    //   delta,
-    // );
-
-    // Gentle floating
-    // particles.current.position.y = Math.sin(t * 0.6) * 0.04;
   });
 
   return (
     <group ref={group} position={[0, 1.5, 0]}>
-      {/* Crystal */}
-      <mesh ref={mesh}>
+      <mesh
+        ref={mesh}
+        onClick={(event) => {
+          event.stopPropagation();
+          onExplode();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "default";
+        }}
+      >
         <icosahedronGeometry args={[1.05, 1]} />
 
         <MeshTransmissionMaterial
@@ -163,39 +136,53 @@ function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
           color="#11131f"
         />
       </mesh>
-
-      {/* Particle Cloud */}
-      {/* <points ref={particles} geometry={particleGeometry}> */}
-      <pointsMaterial
-        color="#d8ccff"
-        size={0.012}
-        transparent
-        opacity={0.85}
-        depthWrite={false}
-      />
-      {/* </points> */}
     </group>
   );
 }
 
 export default function HeroScene() {
   const intro = useRef(0);
+  const [exploded, setExploded] = useState(false);
+
   return (
-    <div className="absolute inset-0 z-0">
+    <div className="absolute inset-0 z-10">
       <Canvas camera={{ position: [0, 0, 4.5], fov: 45 }}>
+
+        {/* Camera movement + intro animation */}
         <CameraRig intro={intro} />
 
         <Environment preset="night" />
 
         <ambientLight intensity={0.15} />
 
-        <pointLight position={[3, 2, 2]} intensity={18} color="#8b5cf6" />
+        <pointLight
+          position={[3, 2, 2]}
+          intensity={18}
+          color="#8b5cf6"
+        />
 
-        <pointLight position={[-3, -2, 2]} intensity={10} color="#2563eb" />
+        <pointLight
+          position={[-3, -2, 2]}
+          intensity={10}
+          color="#2563eb"
+        />
 
+        {/* Background particles */}
         <ParticleSystem intro={intro} />
-        
-        <Crystal intro={intro} />
+
+        {/* Main crystal */}
+        {!exploded && (
+          <Crystal
+            intro={intro}
+            onExplode={() => setExploded(true)}
+          />
+        )}
+
+        {/* Only show shards AFTER clicking crystal */}
+        {exploded && (
+          <CrystalShards exploded={exploded} />
+        )}
+
       </Canvas>
     </div>
   );
