@@ -6,6 +6,7 @@ import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { random } from "@/lib/random";
 import ParticleSystem from "@/components/three/ParticleSystem";
+import EnergyCore from "@/components/three/EnergyCore";
 
 function CameraRig({
   intro,
@@ -180,7 +181,7 @@ function Crystal({ intro }: { intro: React.MutableRefObject<number> }) {
 export default function HeroScene() {
   const intro = useRef(0);
   return (
-    <div className="absolute inset-0 z-10">
+    <div className="absolute inset-0 z-0">
       <Canvas camera={{ position: [0, 0, 4.5], fov: 45 }}>
         <CameraRig intro={intro} />
 
@@ -193,6 +194,7 @@ export default function HeroScene() {
         <pointLight position={[-3, -2, 2]} intensity={10} color="#2563eb" />
 
         <ParticleSystem intro={intro} />
+        
         <Crystal intro={intro} />
       </Canvas>
     </div>
