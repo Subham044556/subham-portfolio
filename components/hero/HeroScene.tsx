@@ -1,36 +1,43 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, MeshTransmissionMaterial } from "@react-three/drei";
-import React, { useMemo, useRef } from "react";
+import {
+  Environment,
+  Lightformer,
+  MeshTransmissionMaterial,
+} from "@react-three/drei";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { random } from "@/lib/random";
 import ParticleSystem from "@/components/three/ParticleSystem";
-import EnergyCore from "@/components/three/EnergyCore";
-import { useState } from "react";
 import CrystalShards from "@/components/three/CrystalShards";
 
-type IntroRef = {
-  current: number;
-};
+type IntroRef = React.RefObject<number>;
 
-function CameraRig({ intro }: { intro: IntroRef }) {
-  useFrame((state, delta) => {
-    // Intro animation progress
-    intro.current = THREE.MathUtils.damp(intro.current, 1, 0.45, delta);
+function CameraRig({
+  introRef,
+  paused,
+}: {
+  introRef: IntroRef;
+  paused: boolean;
+}) {
+  useFrame((state, rawDelta) => {
+    if (paused) return;
+
+    const delta = Math.min(rawDelta, 0.05);
+    introRef.current = THREE.MathUtils.damp(introRef.current, 1, 0.45, delta);
 
     state.camera.position.x = THREE.MathUtils.damp(
       state.camera.position.x,
       state.pointer.x * 0.4,
       4,
-      delta,
+      delta
     );
 
     state.camera.position.y = THREE.MathUtils.damp(
       state.camera.position.y,
       state.pointer.y * 0.25,
       4,
-      delta,
+      delta
     );
 
     state.camera.lookAt(0, 1.5, 0);
@@ -40,73 +47,77 @@ function CameraRig({ intro }: { intro: IntroRef }) {
 }
 
 function Crystal({
-  intro,
+  introRef,
+  paused,
   onExplode,
 }: {
-  intro: IntroRef;
+  introRef: IntroRef;
+  paused: boolean;
   onExplode: () => void;
 }) {
-  const group = useRef<THREE.Group>(null!);
-  const mesh = useRef<THREE.Mesh>(null!);
+  const groupRef = useRef<THREE.Group>(null!);
+  const meshRef = useRef<THREE.Mesh>(null!);
 
-  useFrame((state, delta) => {
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = "default";
+    };
+  }, []);
+
+  useFrame((state, rawDelta) => {
+    if (paused) return;
+
+    const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
-
-    const progress = intro.current;
-
+    const progress = introRef.current;
     const mx = state.pointer.x;
     const my = state.pointer.y;
 
-    // Intro scale
     const scale = THREE.MathUtils.lerp(0.1, 1, progress);
+    meshRef.current.scale.setScalar(scale);
 
-    mesh.current.scale.setScalar(scale);
-
-    // Movement
-    mesh.current.position.x = THREE.MathUtils.damp(
-      mesh.current.position.x,
-      Math.sin(t * 0.8) * 0.18 + mx * 0.35,
+    meshRef.current.position.x = THREE.MathUtils.damp(
+      meshRef.current.position.x,
+      Math.sin(t * 0.8) * 0.14 + mx * 0.28,
       3,
-      delta,
+      delta
     );
 
-    mesh.current.position.y = THREE.MathUtils.damp(
-      mesh.current.position.y,
-      (1 - progress) * 4 + Math.cos(t * 0.7) * 0.12 + my * 0.18,
+    meshRef.current.position.y = THREE.MathUtils.damp(
+      meshRef.current.position.y,
+      (1 - progress) * 4 + Math.cos(t * 0.7) * 0.1 + my * 0.16,
       3,
-      delta,
+      delta
     );
 
-    mesh.current.position.z = THREE.MathUtils.damp(
-      mesh.current.position.z,
+    meshRef.current.position.z = THREE.MathUtils.damp(
+      meshRef.current.position.z,
       (1 - progress) * 3 + Math.sin(t * 0.5) * 0.08,
       3,
-      delta,
+      delta
     );
 
-    // Cursor tilt
-    mesh.current.rotation.y = THREE.MathUtils.damp(
-      mesh.current.rotation.y,
+    meshRef.current.rotation.y = THREE.MathUtils.damp(
+      meshRef.current.rotation.y,
       mx * 0.8,
       5,
-      delta,
+      delta
     );
 
-    mesh.current.rotation.x = THREE.MathUtils.damp(
-      mesh.current.rotation.x,
+    meshRef.current.rotation.x = THREE.MathUtils.damp(
+      meshRef.current.rotation.x,
       -my * 0.5,
       5,
-      delta,
+      delta
     );
 
-    // Slow natural rotation
-    mesh.current.rotation.z += delta * 0.12;
+    meshRef.current.rotation.z += delta * 0.12;
   });
 
   return (
-    <group ref={group} position={[0, 1.5, 0]}>
+    <group ref={groupRef} position={[0, 1.5, 0]}>
       <mesh
-        ref={mesh}
+        ref={meshRef}
         onClick={(event) => {
           event.stopPropagation();
           onExplode();
@@ -118,12 +129,12 @@ function Crystal({
           document.body.style.cursor = "default";
         }}
       >
-        <icosahedronGeometry args={[1.05, 1]} />
+        <icosahedronGeometry args={[0.76, 1]} />
 
         <MeshTransmissionMaterial
           backside
-          samples={16}
-          resolution={1024}
+          samples={6}
+          resolution={256}
           transmission={1}
           roughness={0.08}
           thickness={2}
@@ -133,56 +144,102 @@ function Crystal({
           distortion={0.08}
           distortionScale={0.2}
           temporalDistortion={0.05}
-          color="#11131f"
+          color="#0b0f1c"
         />
       </mesh>
     </group>
   );
 }
 
-export default function HeroScene() {
-  const intro = useRef(0);
-  const [exploded, setExploded] = useState(false);
+export default function HeroScene({
+  activeState,
+  onExplode,
+  onSelectState,
+}: {
+  activeState: number;
+  onExplode: () => void;
+  onSelectState: (state: number) => void;
+}) {
+  const introRef = useRef(0);
+  const exploded = activeState >= 1;
+  const paused = activeState >= 2;
 
   return (
-    <div className="absolute inset-0 z-10">
-      <Canvas camera={{ position: [0, 0, 4.5], fov: 45 }}>
+    <div className="fixed inset-0 z-10">
+      <Canvas
+        dpr={[1, 1.5]}
+        frameloop={activeState >= 2 ? "demand" : "always"}
+        camera={{ position: [0, 0, 4.5], fov: 45 }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+      >
+        <CameraRig introRef={introRef} paused={paused} />
 
-        {/* Camera movement + intro animation */}
-        <CameraRig intro={intro} />
+        <Environment resolution={256} frames={1}>
+          <color attach="background" args={["#05070e"]} />
+          {/* Soft overhead key light */}
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            color="#f4f4f0"
+            scale={[8, 4, 1]}
+            position={[0, 5, 2]}
+            rotation={[Math.PI / 2, 0, 0]}
+          />
+          {/* Subtle indigo/violet rim panels */}
+          <Lightformer
+            form="rect"
+            intensity={2.4}
+            color="#8b5cf6"
+            scale={[5, 6, 1]}
+            position={[5, 1, -2]}
+            rotation={[0, -Math.PI / 2, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={2.0}
+            color="#818cf8"
+            scale={[5, 6, 1]}
+            position={[-5, -1, -2]}
+            rotation={[0, Math.PI / 2, 0]}
+          />
+          {/* Subtle front specular fill */}
+          <Lightformer
+            form="ring"
+            intensity={0.9}
+            color="#cbd5e1"
+            scale={3.5}
+            position={[0, 0, 5]}
+          />
+        </Environment>
 
-        <Environment preset="night" />
+        {!exploded && (
+          <>
+            <ambientLight intensity={0.14} />
+            <pointLight position={[3, 2, 2]} intensity={16} color="#8b5cf6" />
+            <pointLight position={[-3, -2, 2]} intensity={10} color="#818cf8" />
+          </>
+        )}
 
-        <ambientLight intensity={0.15} />
-
-        <pointLight
-          position={[3, 2, 2]}
-          intensity={18}
-          color="#8b5cf6"
+        <ParticleSystem
+          introRef={introRef}
+          exploded={exploded}
+          paused={paused}
         />
 
-        <pointLight
-          position={[-3, -2, 2]}
-          intensity={10}
-          color="#2563eb"
-        />
-
-        {/* Background particles */}
-        <ParticleSystem intro={intro} />
-
-        {/* Main crystal */}
         {!exploded && (
           <Crystal
-            intro={intro}
-            onExplode={() => setExploded(true)}
+            introRef={introRef}
+            paused={paused}
+            onExplode={onExplode}
           />
         )}
-
-        {/* Only show shards AFTER clicking crystal */}
         {exploded && (
-          <CrystalShards exploded={exploded} />
+          <CrystalShards
+            exploded={exploded}
+            paused={paused}
+            onSelectState={onSelectState}
+          />
         )}
-
       </Canvas>
     </div>
   );
